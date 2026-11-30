@@ -149,10 +149,12 @@ def generate_sigs(so_path, library, version, arch, platform, output_path):
         '--platform', platform,
         '--output', output_path,
     ]
-    # Set PYTHONPATH to repo root so gen_elf_sigs.py imports the repo-local
-    # vivisect/vamp instead of any stale editable install (e.g. from /tmp).
+    # Set PYTHONPATH to the vivisect repo root so gen_elf_sigs.py can import
+    # the repo's top-level packages (Elf, envi) instead of any stale
+    # editable/install. Note: repo root is SCRIPT_DIR/../../.. — SCRIPT_DIR
+    # is <repo>/vivisect/vamp/tools, and Elf/ and envi/ live at <repo>/.
     env = os.environ.copy()
-    repo_root = os.path.abspath(os.path.join(SCRIPT_DIR, '..', '..'))
+    repo_root = os.path.abspath(VIVISECT_REPO_DIR)
     env['PYTHONPATH'] = repo_root + os.pathsep + env.get('PYTHONPATH', '')
     result = subprocess.run(cmd, capture_output=True, text=True, timeout=120, env=env)
     if result.returncode != 0:
