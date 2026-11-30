@@ -37,6 +37,8 @@ BRANCH_PREFIX = 'vamp-sig-update'
 SECURITY_URL = 'http://security.ubuntu.com/ubuntu/pool/main'
 ARCHIVE_URL = 'http://archive.ubuntu.com/ubuntu/pool/main'
 PORTS_URL = 'http://ports.ubuntu.com/ubuntu-ports/pool/main'
+# musl is in universe, not main
+UNIVERSE_URL = 'http://archive.ubuntu.com/ubuntu/pool/universe'
 
 # Libraries to track: (source_dir, pkg_pattern, deb_arch, vamp_arch, platform, library_name, base_url)
 TRACKED_LIBS = [
@@ -48,8 +50,8 @@ TRACKED_LIBS = [
     ('g/glibc', 'libc6', 'arm64', 'aarch64', 'linux', 'glibc', PORTS_URL),
     # glibc armhf
     ('g/glibc', 'libc6', 'armhf', 'arm', 'linux', 'glibc', PORTS_URL),
-    # musl x64
-    ('m/musl', 'musl', 'amd64', 'amd64', 'linux', 'musl', ARCHIVE_URL),
+    # musl x64 (universe — lives in pool/universe, not pool/main)
+    ('m/musl', 'musl', 'amd64', 'amd64', 'linux', 'musl', UNIVERSE_URL),
     # OpenSSL x64 (try libssl3t64 for 24.04, fallback to libssl3)
     ('o/openssl', 'libssl3t64', 'amd64', 'amd64', 'linux', 'openssl', SECURITY_URL),
     ('o/openssl', 'libssl3', 'amd64', 'amd64', 'linux', 'openssl', SECURITY_URL),
@@ -57,8 +59,8 @@ TRACKED_LIBS = [
     ('o/openssl', 'libssl3t64', 'arm64', 'aarch64', 'linux', 'openssl', PORTS_URL),
     # zlib
     ('z/zlib', 'zlib1g', 'amd64', 'amd64', 'linux', 'zlib', SECURITY_URL),
-    # zstd
-    ('z/zstd', 'libzstd1', 'amd64', 'amd64', 'linux', 'zstd', SECURITY_URL),
+    # zstd (source package is 'libzstd' — pool dir is libz/libzstd, not z/zstd)
+    ('libz/libzstd', 'libzstd1', 'amd64', 'amd64', 'linux', 'zstd', SECURITY_URL),
     # SQLite
     ('s/sqlite3', 'libsqlite3-0', 'amd64', 'amd64', 'linux', 'sqlite', SECURITY_URL),
     # libcurl
