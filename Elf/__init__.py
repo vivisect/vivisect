@@ -19,6 +19,7 @@ Send bug reports to rakuyo or at1as in the issue tracker
 
 # Copyright (C) 2007 Invisigoth - See LICENSE file for details
 import io
+import struct
 import logging
 
 from stat import *
@@ -726,10 +727,21 @@ class Elf(vs_elf.Elf32, vs_elf.Elf64):
                                 sec, repr(notebytes), repr(notebytes[offset:]))
                         break
 
+                    # ElfNote sizes its name/desc fields from the header before
+                    # parsing them, so a corrupt header (e.g. a non-note section
+                    # named .note.*) would allocate billions of desc elements.
+                    # Check the claimed sizes against the bytes we actually have.
+                    endfmt = '>II' if self.getEndian() else '<II'
+                    namesz, descsz = struct.unpack_from(endfmt, notebytes, offset)
+                    if len(note) + namesz + descsz > notebyteslen - offset:
+                        logger.warning('Elf.getNotes(): corrupt note in %s (namesz=0x%x descsz=0x%x, %d bytes left)',
+                                       sec.getName(), namesz, descsz, notebyteslen - offset)
+                        break
+
                     offset = note.vsParse(notebytes, offset=offset)
                     yield note
             except Exception as e:
-                logger.warning('Elf.getNotes() Exception: %s', e)
+                logger.warning('Elf.getNotes() Exception: %r', e)
 
     def getPlatform(self):
         '''
