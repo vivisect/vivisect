@@ -1,9 +1,12 @@
+import struct
 import logging
+import unittest
 
 import PE
 import envi.const as e_const
 
 import vivisect
+import vivisect.exc as v_exc
 import vivisect.const as viv_con
 import vivisect.parsers.pe
 
@@ -621,3 +624,28 @@ class PETests(v_t_utils.VivTest):
         self.assertIn("PDB Path: 'dbghelp.pdb'", pe_repr)
         self.assertIn("00000000 (08)   Name: .rsrc", pe_repr)
         self.assertIn("00000048 (02)     MajorSubsystemVersion: 0x00000005 (5)", pe_repr)
+
+
+class PEParseTests(unittest.TestCase):
+
+    def test_truncated_section_headers(self):
+        # a 32-bit PE header that claims 4 sections, with the file ending
+        # right after the optional header, so the section table is missing.
+        e_lfanew = 0x40
+        buf = bytearray(e_lfanew)
+        buf[0:2] = b'MZ'
+        struct.pack_into('<I', buf, 0x3C, e_lfanew)
+        buf += b'PE\x00\x00'
+        # IMAGE_FILE_HEADER: Machine, NumberOfSections, ..., SizeOfOptionalHeader, Characteristics
+        buf += struct.pack('<HHIIIHH', 0x14c, 4, 0, 0, 0, 0xe0, 0x102)
+        # IMAGE_OPTIONAL_HEADER32 with 16 data directories
+        opt = bytearray(0xe0)
+        struct.pack_into('<H', opt, 0, 0x10b)
+        struct.pack_into('<I', opt, 0x20, 0x1000)  # SectionAlignment
+        struct.pack_into('<I', opt, 0x24, 0x200)  # FileAlignment
+        struct.pack_into('<I', opt, 0x5c, 16)  # NumberOfRvaAndSizes
+        buf += opt
+
+        pe = PE.peFromBytes(bytes(buf))
+        with self.assertRaises(v_exc.CorruptPeFile):
+            pe.parseSections()

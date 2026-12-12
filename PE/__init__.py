@@ -751,7 +751,8 @@ class PE(object):
         hdrsize = secsize * self.IMAGE_NT_HEADERS.FileHeader.NumberOfSections
         sbytes = self.readAtOffset(off, hdrsize)
 
-        if len(sbytes) != hdrsize:
+        # readAtOffset returns None when the file ends before hdrsize bytes
+        if sbytes is None or len(sbytes) != hdrsize:
             raise v_exc.CorruptPeFile("truncated section headers")
 
         indx = off
