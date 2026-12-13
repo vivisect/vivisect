@@ -152,6 +152,7 @@ class VivWorkspaceCore(viv_impapi.ImportApi):
     def __init__(self):
         viv_impapi.ImportApi.__init__(self)
         self.loclist = []
+        self._imports_cache = None  # cached result of VivWorkspace.getImports(); None = stale
         self.bigend = False
         self.locmap = e_page.MapLookup()
         self.blockmap = e_page.MapLookup()
@@ -200,6 +201,8 @@ class VivWorkspaceCore(viv_impapi.ImportApi):
         lva, lsize, ltype, linfo = loc
         self.locmap.setMapLookup(lva, lsize, loc)
         self.loclist.append(loc)
+        if ltype == v_const.LOC_IMPORT:
+            self._imports_cache = None
 
         # A few special handling cases...
         if ltype == v_const.LOC_IMPORT:
@@ -212,6 +215,8 @@ class VivWorkspaceCore(viv_impapi.ImportApi):
         lva, lsize, ltype, linfo = loc
         self.locmap.setMapLookup(lva, lsize, None)
         self.loclist.remove(loc)
+        if ltype == v_const.LOC_IMPORT:
+            self._imports_cache = None
 
     def _handleADDSEGMENT(self, einfo):
         self.segments.append(einfo)
