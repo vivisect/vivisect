@@ -924,7 +924,14 @@ class VivWorkspace(e_mem.MemoryObject, viv_base.VivWorkspaceCore):
         """
         Return a list of imports, including delay imports, in location tuple format.
         """
-        return list(self.getLocations(v_const.LOC_IMPORT))
+        # getLocations() scans every location in the workspace, and the emulation analysis
+        # monitor calls getImports() once per analyzed function, which is expensive on large
+        # binaries. Cache the list of import locations and drop the cache whenever an import
+        # location is added or removed (see VivBase._handleADDLOCATION/_handleDELLOCATION).
+        imports = self._imports_cache
+        if imports is None:
+            imports = self._imports_cache = self.getLocations(v_const.LOC_IMPORT)
+        return list(imports)
 
     def makeImport(self, va, libname, impname):
         """
