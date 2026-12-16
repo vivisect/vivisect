@@ -311,6 +311,7 @@ def fillPLTGaps(vw, curplts, distanceheur, plts, pltva, pltsz):
             tmpva += funcdist
 
 # both of these reparse everything every time.
+# TODO: Clean this up and possibly make GOTs and PLTs each an object that can be cached and hold the logic of checking.
 def isGOT(vw, gots, va):
     '''
     Check a VA to see if it resides in one of this file's GOT sections
