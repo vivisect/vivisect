@@ -16,6 +16,8 @@ import struct
 import hashlib
 import zipfile
 
+import vivisect.storage.mpfile as v_mpfile
+
 import vstruct.defs.macho as vs_macho
 
 def md5File(filename):
@@ -52,7 +54,7 @@ def guessFormat(bytez):
     if bytez.startswith(b'VIV'):
         return 'viv'
 
-    if b'MSGVIV' in bytez[:8]:
+    if bytez.startswith(v_mpfile.SIGCHKBIN) or bytez.startswith(v_mpfile.SIGCHKNOBIN):
         return 'mpviv'
 
     if bytez.startswith(b"MZ"):
