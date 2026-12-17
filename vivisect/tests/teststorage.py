@@ -4,6 +4,7 @@ import tempfile
 import unittest
 
 import vivisect
+import vivisect.parsers as v_parsers
 import vivisect.storage.basicfile as vsbf
 from vivisect.const import *
 
@@ -15,6 +16,10 @@ def add_events(vw):
     vw.addFile('testfile', 0x1000, filehash)
     vw.setMeta('Architecture', 'i386')
     vw.setMeta('Format', 'pe')
+    vw.setMeta('Platform', 'freebsd')
+    byts = b'\x11\x22\x33\xab'
+    fb = v_parsers.compressBytes(byts)
+    vw.setMeta('FileBytes', fb)
     vw.addMemoryMap(0x1000, 7, 'testfile', b'\x00' * 0x9000)
     vw.addLocation(0x2000, 4, 4, tinfo='fakeptr')
     vw.addLocation(0x3000, 16, 6, tinfo='oogieboogie')
@@ -31,6 +36,8 @@ def add_events(vw):
     vw.delVaSet('FuncWrappers')
     vw.setComment(0x2000, 'test comment')
     vw.addExport(0x7000, EXP_FUNCTION, 'kernel32.YoThisExportFake', 'testfile')
+
+    return len(vw._event_list)
 
 
 class StorageTests(unittest.TestCase):
@@ -52,7 +59,7 @@ class StorageTests(unittest.TestCase):
         vw = vivisect.VivWorkspace()
         vw.setMeta('StorageName', self.tmpf.name)
         vw.setMeta('StorageModule', 'vivisect.storage.mpfile')
-        add_events(vw)
+        elen = add_events(vw)
         vw.saveWorkspace()
         self.tmpf.flush()
 
@@ -66,8 +73,8 @@ class StorageTests(unittest.TestCase):
 
         old = list(vw.exportWorkspace())
         new = list(ovw.exportWorkspace())
-        self.assertEqual(len(old), 40)
-        self.assertEqual(len(new), 41)  # the last event is a setMeta made by loadWorkspace
+        self.assertEqual(len(old), elen)
+        self.assertEqual(len(new), elen + 1)  # the last event is a setMeta made by loadWorkspace
         self.assertEqual(new[-1], (VWE_SETMETA, ('StorageName', self.tmpf.name)))
         for idx in range(len(old)):
             self.assertEqual(old[idx], new[idx])
@@ -79,7 +86,7 @@ class StorageTests(unittest.TestCase):
 
         try:
             ogvw = vivisect.VivWorkspace()
-            add_events(ogvw)
+            elen = add_events(ogvw)
             ogvw.setMeta('StorageName', mpfile.name)
             ogvw.setMeta('StorageModule', 'vivisect.storage.mpfile')
             ogvw.saveWorkspace()
@@ -97,14 +104,14 @@ class StorageTests(unittest.TestCase):
             mvw._event_list = []
             mvw.loadWorkspace(mpfile.name)
             mevt = list(mvw.exportWorkspace())
-            self.assertEqual(len(mevt), 41)
+            self.assertEqual(len(mevt), elen + 1)
 
             bvw = vivisect.VivWorkspace()
             bvw.setMeta('StorageModule', 'vivisect.storage.basicfile')
             bvw._event_list = []
             bvw.loadWorkspace(basicfile.name)
             bevt = list(bvw.exportWorkspace())
-            self.assertEqual(len(bevt), 41)
+            self.assertEqual(len(bevt), elen + 1)
 
             # the last three events are specific to the different storage modules
             for idx in range(len(mevt) - 3):
@@ -152,13 +159,3 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(vw.getLocation(0x6100), (0x6100, 3, 5, None))
         self.assertEqual(vw.getLocation(0x6105), (0x6105, 3, 5, None))
         self.assertEqual(vw.getLocation(0x610a), (0x610a, 3, 5, None))
-
-    def test_mpfile_reopen(self):
-        # reopen
-        mpfile = tempfile.NamedTemporaryFile(delete=False)
-
-        try:
-            pass
-        finally:
-            mpfile.close()
-            os.unlink(mpfile.name)
